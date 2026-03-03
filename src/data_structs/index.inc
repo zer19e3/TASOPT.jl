@@ -246,7 +246,9 @@
       const iadCDBLIw = 63
       const iaROC     = 64
       const iaROCdes  = 65
-      const iatotal   = 65 
+      const ialat     = 66
+      const ialon     = 67
+      const iatotal   = 68 
 
 #---- indices for engine variables at each mission point
       const iehfuel = 1
@@ -497,19 +499,72 @@ ncrowx = ieTmet1 - ieepsc1
       const iprotate = 2
       const iptakeoff = 3
       const ipcutback = 4
-      const ipclimb1 = 5
-      const ipclimb2 = 6
-      const ipclimb3 = 7
-      const ipclimb4 = 8
-      const ipclimb5 = 9
-      const ipcruise1 = 10
-      const ipcruise2 = 11
-      const ipdescent1 = 12
-      const ipdescent2 = 13
-      const ipdescent3 = 14
-      const ipdescent4 = 15
-      const ipdescent5 = 16
-      const iptest = 17
+
+      const ipclimb1  = 5
+      const ipclimb2  = 6
+      const ipclimb3  = 7
+      const ipclimb4  = 8
+      const ipclimb5  = 9
+      const ipclimb6  = 10
+      const ipclimb7  = 11
+      const ipclimb8  = 12
+      const ipclimb9  = 13
+      const ipclimb10 = 14
+      const ipclimb11 = 15
+      const ipclimb12 = 16
+      const ipclimb13 = 17
+      const ipclimb14 = 18
+      const ipclimb15 = 19
+      const ipclimb16 = 20
+      const ipclimb17 = 21
+      const ipclimb18 = 22
+      const ipclimb19 = 23
+      const ipclimb20 = 24
+
+      # --- cruise (20 points)
+      const ipcruise1  = 25
+      const ipcruise2  = 26
+      const ipcruise3  = 27
+      const ipcruise4  = 28
+      const ipcruise5  = 29
+      const ipcruise6  = 30
+      const ipcruise7  = 31
+      const ipcruise8  = 32
+      const ipcruise9  = 33
+      const ipcruise10 = 34
+      const ipcruise11 = 35
+      const ipcruise12 = 36
+      const ipcruise13 = 37
+      const ipcruise14 = 38
+      const ipcruise15 = 39
+      const ipcruise16 = 40
+      const ipcruise17 = 41
+      const ipcruise18 = 42
+      const ipcruise19 = 43
+      const ipcruise20 = 44
+
+      # --- descent
+      const ipdescent1  = 45
+      const ipdescent2  = 46
+      const ipdescent3  = 47
+      const ipdescent4  = 48
+      const ipdescent5  = 49
+      const ipdescent6  = 50
+      const ipdescent7  = 51
+      const ipdescent8  = 52
+      const ipdescent9  = 53
+      const ipdescent10 = 54
+      const ipdescent11 = 55
+      const ipdescent12 = 56
+      const ipdescent13 = 57
+      const ipdescent14 = 58
+      const ipdescent15 = 59
+      const ipdescent16 = 60
+      const ipdescent17 = 61
+      const ipdescent18 = 62
+      const ipdescent19 = 63
+      const ipdescent20 = 64
+      const iptest = 65
 
       # generate label array programmatically from ip vars in TASOPT module namespace
       # if it doesn't already exist
@@ -523,11 +578,11 @@ ncrowx = ieTmet1 - ieepsc1
             end
             const ip_labels = labels
       end
-      
-      const iptotal = 17 
-      const ipclimbn   = ipclimb5      # last climb   point
-      const ipcruisen  = ipcruise2     # last cruise  point
-      const ipdescentn = ipdescent5    # last descent point
+
+      const iptotal   = 65
+      const ipclimbn  = ipclimb20     # last climb point
+      const ipcruisen = ipcruise20    # last cruise point
+      const ipdescentn = ipdescent20  # last descent point
 
 #---- keywords for ij sequence parameters 
 #=

@@ -16,6 +16,8 @@ using Dates
 using ForwardDiff
 using CSV, Tables
 using DocStringExtensions
+using GeographicLib
+using NCDatasets
 using Plots, StatsPlots, Plots.PlotMeasures
 
 #convenient directories
@@ -49,7 +51,9 @@ include(joinpath(__TASOPTroot__,"atmos/atmos.jl"))
 include(joinpath(__TASOPTroot__,"sizing/initialize_weights.jl"))
 include(joinpath(__TASOPTroot__,"sizing/size_aircraft.jl"))
 include(joinpath(__TASOPTroot__,"mission/mission_iteration.jl"))
+include(joinpath(__TASOPTroot__,"mission/mission_iteration_openAVEM.jl"))
 include(joinpath(__TASOPTroot__,"mission/fly_mission.jl"))
+include(joinpath(__TASOPTroot__,"mission/fly_mission_openAVEM.jl"))
 include(joinpath(__TASOPTroot__,"mission/takeoff.jl"))
 include(joinpath(__TASOPTroot__,"balance/balance.jl"))
 export balance_aircraft!
@@ -58,6 +62,8 @@ export plot_airf, aeroperf_sweep
 include(joinpath(__TASOPTroot__,"structures/structures.jl"))
 include(joinpath(__TASOPTroot__,"engine/engine.jl"))
 include(joinpath(__TASOPTroot__,"propsys/propsys.jl"))
+include(joinpath(__TASOPTroot__,"engine/turbofan/tflto.jl"))
+export output_LTO_perf
 
 include(joinpath(__TASOPTroot__,"data_structs/fuselage_tank.jl"))
 
@@ -82,7 +88,7 @@ using .CryoTank
 # Off-design performance via BADA file like output
 #  and LTO output for EDB points for use in AEIC
 include(joinpath(__TASOPTroot__,"mission/odperformance.jl"))
-export fly_mission!
+export fly_mission!, fly_mission_openAVEM!
 include(joinpath(__TASOPTroot__,"mission/AircraftDeck.jl"))
 
 # Input and output functions

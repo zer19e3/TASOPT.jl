@@ -92,14 +92,14 @@
                                 # It is the maximum payload that the aircraft can carry (including cargo),
                                 # in an off-design mission
 
-    fuel_reserves = 0.20 # W_reserveFuel / W_fuelburned
+    fuel_reserves = 0.05 # W_reserveFuel / W_fuelburned
 
     Nlift = 3.0 # Max vertical load factor for wing bending loads
     Vne = "280 kts" # Never exceed IAS for tail loads
 
 [Mission.Takeoff]
-    takeoff_alt = ["0.0 ft", "500 ft"] 
-    takeoff_T = [288.2, 298.0]
+    takeoff_alt = ["0.0 ft", "0.0 ft"] 
+    takeoff_T = [288.2, 288.2]
 
     max_balanced_field_length = "8000.0 ft"
     Nland = 6.0 # Max vertical load factor for fuse bending loads
