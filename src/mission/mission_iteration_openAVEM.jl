@@ -47,6 +47,9 @@ function _mission_iteration_openAVEM!(
     dest_lat::Float64 = 37.9364013672,
     dest_lon::Float64 = 23.9444999695,
     constant_altitiude_cruise::Bool = true,
+    start_non_lto_alt_m::Union{Nothing,Float64} = nothing,
+    end_descent_alt_m::Union{Nothing,Float64} = nothing,
+    WfLTO::Float64 = 0.0,
 )
       #Unpack aircraft
       parg, parm, para, pare, options, fuse, fuse_tank, wing, htail, vtail, eng, landing_gear = unpack_ac(ac, imission) 
@@ -92,6 +95,16 @@ function _mission_iteration_openAVEM!(
       # mission TO fuel weight
       WfTO = WTO - Wzero
 
+      # Re-apply optional altitude overrides inside each mission iteration.
+      if !isnothing(start_non_lto_alt_m)
+            para[iaalt, iptakeoff] = start_non_lto_alt_m
+            para[iaalt, ipcutback] = start_non_lto_alt_m
+            para[iaalt, ipclimb1] = start_non_lto_alt_m
+      end
+      if !isnothing(end_descent_alt_m)
+            para[iaalt, ipdescentn] = end_descent_alt_m
+      end
+
       # set known operating conditions
 
       # takeoff altitude conditions
@@ -113,12 +126,17 @@ function _mission_iteration_openAVEM!(
       para[iaReunit, ip] = 0.0
       para[iaWbuoy, ip] = 0.0
 
-      # ip ∈ iprotate:ipclimb1
-      pare[iep0, iprotate:ipclimb1] .= p0
-      pare[ieT0, iprotate:ipclimb1] .= T0
-      pare[iea0, iprotate:ipclimb1] .= a0
-      pare[ierho0, iprotate:ipclimb1] .= ρ0
-      pare[iemu0, iprotate:ipclimb1] .= μ0
+      # Points from rotation to first climb point can have explicit non-LTO
+      # altitude overrides, so compute ambient conditions pointwise.
+      @inbounds for ip = iprotate:ipclimb1
+            altkm = para[iaalt, ip] / 1000.0
+            T0, p0, rho0, a0, mu0 = atmos(altkm, ΔTatmos)
+            pare[iep0, ip] = p0
+            pare[ieT0, ip] = T0
+            pare[iea0, ip] = a0
+            pare[ierho0, ip] = rho0
+            pare[iemu0, ip] = mu0
+      end
       para[iaWbuoy, iprotate:ipclimb1] .= 0.0
 
 
@@ -165,8 +183,8 @@ function _mission_iteration_openAVEM!(
       #-     between specified ipdescent1, ipdescentn-1 values
       #      CLd = para[iaCL,ipcruisen]
       #      CLe = para[iaCL,ipcruisen]
-      CLd = para[iaCL, ipcruisen] * 0.96
-      CLe = para[iaCL, ipcruisen] * 0.50
+      CLd = para[iaCL, ipcruisen] * 1.00
+      CLe = para[iaCL, ipcruisen] * 1.00
 
       @inbounds for ip = ipdescent1:ipdescentn-1
             frac = float(ip - ipdescent1) /
@@ -540,6 +558,9 @@ function _mission_iteration_openAVEM!(
       gamVde1 = parm[imgamVDE1]
       gamVden = parm[imgamVDEn]
       gamVdeb = 0.5 * (gamVde1 + gamVden)
+      if !isnothing(end_descent_alt_m)
+            para[iaalt, ipdescentn] = end_descent_alt_m
+      end
       alte = para[iaalt, ipdescentn]
       dRclimb = para[iaRange, ipclimbn] - para[iaRange, ipclimb1]
       dRcruise = (alte - altc - gamVdeb * (Rangetot - dRclimb)) / (gamVcr1 - gamVdeb)
@@ -813,7 +834,7 @@ function _mission_iteration_openAVEM!(
                   dh = para[iaalt, ip+1] - para[iaalt, ip]
                   dVsq = pare[ieu0, ip+1]^2 - pare[ieu0, ip]^2
 
-                  dR = para[iaRange, ip] - para[iaRange, ip-1]
+                  dR = para[iaRange, ip+1] - para[iaRange, ip]
                   dt = dR * Vgi[ip]
                   rW = exp(-dR * FFC[ip])
 
@@ -827,11 +848,11 @@ function _mission_iteration_openAVEM!(
       Wfvent = parm[imWfvent] #Weight of fuel that is vented from tank
 
       ffvent = Wfvent/WMTO #weight fraction of vented fuel
-      
+      ffLTO = WfLTO / WMTO #weight fraction of fuel burned in LTO
       fracWa = para[iafracW, ipclimb1]
       fracWe = para[iafracW, ipdescentn]
       freserve = parg[igfreserve]
-      fburn = fracWa - fracWe + ffvent #include vented fuel, if any
+      fburn = fracWa - fracWe + ffvent + ffLTO #include vented fuel, if any
       ffuel = fburn * (1.0 + freserve)
       Wfuel = WMTO * ffuel
       WTO = Wzero + Wfuel

@@ -670,13 +670,13 @@ function plot_details(ac::aircraft; imission::Int=1)
 
     
     # For subplot 3
-    h     = [para[iaalt,ipclimb1:ipcruisen]; 0.0]./ft_to_m./1000 # show in 1000s of ft.
-    R     = [para[iaRange,ipclimb1:ipcruisen]; para[iaRange, ipdescentn]]./nmi_to_m
+    h     = [para[iaalt,ipclimb1:ipdescentn]]./ft_to_m./1000 # show in 1000s of ft.
+    R     = [para[iaRange,ipclimb1:ipdescentn]]./nmi_to_m
     deNOx = pare[iedeNOx, :]
-    fracW = [para[iafracW, ipclimb1:ipcruisen]; para[iafracW, ipdescentn]]
+    fracW = [para[iafracW, ipclimb1:ipcruisen]; para[iafracW, ipdescent1:ipdescentn]]
     mdotf = pare[iemdotf, :]
     mdotH2O = pare[iemdotf, :].*9.0
-    gamV = [para[iagamV, ipclimb1:ipcruisen]; para[iagamV, ipdescentn]]
+    gamV = [para[iagamV, ipclimb1:ipdescentn]]
 
     bar_width = 0.2
 
@@ -749,11 +749,13 @@ function plot_details(ac::aircraft; imission::Int=1)
 
     # Plot altitude vs range
     p3 = plot(R, h, label="Altitude", xlabel="Range [nmi]", 
-            title="Mission Profile",ylabel="Altitude [kft]", lw=2.)
+            title="Mission Profile",ylabel="Altitude [kft]", lw=2,
+            marker=:circle, markersize=3, markerstrokewidth=0)
 
     yaxis2 = twinx(p3)
     # Overlay climb angle on the secondary y-axis
-    plot!(yaxis2, R, gamV, color=:red, label="Traj. Climb Angle, γ", ylabel="Angle [rads]", lw=2,legend=:bottomright)
+    plot!(yaxis2, R, gamV, color=:red, label="Traj. Climb Angle, γ", ylabel="Angle [rads]",
+          lw=2.0, marker=:circle, markersize=3, markerstrokewidth=0, legend=:bottomright)
     # Add a horizontal line at climb angle = 0.015
     hline!(yaxis2, [0.015], lw=2.0, color=:red, linestyle=:dash, label="γ = 0.015")
 

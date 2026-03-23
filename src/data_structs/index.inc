@@ -488,7 +488,20 @@
       const iedehtdfc           = 231
       const ieConvFail          = 232
 
-      const ietotal = 232
+      const ieApp_T3            = 233
+      const ieApp_P3            = 234
+      const ieApp_FAR           = 235
+      const ieCO_T3             = 236
+      const ieCO_P3             = 237
+      const ieCO_FAR            = 238
+      const ieTO_T3             = 239
+      const ieTO_P3             = 240
+      const ieTO_FAR            = 241
+      const ieIdle_T3           = 242
+      const ieIdle_P3           = 243
+      const ieIdle_FAR          = 244
+
+      const ietotal = 244
 
 #---- max number of blade rows allowed by ieepsc* and ieTmet* indices above
 # integer ncrowx

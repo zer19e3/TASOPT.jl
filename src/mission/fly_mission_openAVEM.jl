@@ -11,6 +11,8 @@
         origin_lon::Float64=-0.461941,
         dest_lat::Float64=37.9364013672,
         dest_lon::Float64=23.9444999695,
+        start_non_lto_alt_m::Union{Nothing,Float64}=nothing,
+        end_descent_alt_m::Union{Nothing,Float64}=nothing,
     )
 
 Run an off-design mission with the openAVEM mission-iteration model and converge
@@ -25,6 +27,9 @@ Inputs:
 - `use_wind`: Enables wind-aware ground-speed calculation.
 - `wind_file`: NetCDF wind dataset path (required when `use_wind=true`).
 - `origin_lat`, `origin_lon`, `dest_lat`, `dest_lon`: Route endpoints in degrees.
+- `start_non_lto_alt_m`: Optional absolute altitude (m) at start of non-LTO
+  trajectory (`iptakeoff`, `ipcutback`, `ipclimb1`).
+- `end_descent_alt_m`: Optional absolute altitude (m) at end of descent (`ipdescentn`).
 
 Behavior:
 - Builds initial off-design weight/state guesses from design mission data.
@@ -46,6 +51,9 @@ function fly_mission_openAVEM!(
     origin_lon::Float64 = -0.461941,
     dest_lat::Float64 = 37.9364013672,
     dest_lon::Float64 = 23.9444999695,
+    start_non_lto_alt_m::Union{Nothing,Float64} = nothing,
+    end_descent_alt_m::Union{Nothing,Float64} = nothing,
+    WfLTO::Float64 = 0.0,
 )
     if ~ac.is_sized[1]
         error("Aircraft not sized. Please size the aircraft before running the mission.")
@@ -66,6 +74,16 @@ function fly_mission_openAVEM!(
 
     tolerW = 1.0e-8
     errw   = 1.0
+
+    # Optional overrides for non-LTO trajectory boundary altitudes.
+    if !isnothing(start_non_lto_alt_m)
+        para[iaalt, iptakeoff] = start_non_lto_alt_m
+        para[iaalt, ipcutback] = start_non_lto_alt_m
+        para[iaalt, ipclimb1] = start_non_lto_alt_m
+    end
+    if !isnothing(end_descent_alt_m)
+        para[iaalt, ipdescentn] = end_descent_alt_m
+    end
 
     #Warn user if CL or altitude are being unexpectedly overwritten
     if compare_strings(opt_prescribed_cruise_parameter, "altitude")
@@ -293,6 +311,9 @@ function fly_mission_openAVEM!(
         origin_lon = origin_lon,
         dest_lat = dest_lat,
         dest_lon = dest_lon,
+        start_non_lto_alt_m = start_non_lto_alt_m,
+        end_descent_alt_m = end_descent_alt_m,
+        WfLTO = WfLTO,
     )
     # println(parm[imWfuel,:])
 

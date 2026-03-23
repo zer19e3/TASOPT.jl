@@ -33,7 +33,13 @@ Returns:
   - `lat_e`, `lon_e`, `h_e`: end position/altitude
   - `fuelburn`: segment fuel burn [kg]
   - `distance`: segment distance [m]
+  - `dist_flown_s`: cumulative mission distance flown at segment start [m]
+  - `dist_to_go_s`: remaining mission distance at segment start [m]
   - `t_s`, `t_e`: segment start/end time [s]
+  - `tas`: Mean TAS during segment [m/s]
+  - `p3_s`, `p3_e`: compressor-exit total pressure at segment start/end [Pa]
+  - `FAR_s`, `FAR_e`: fuel-air ratio at segment start/end [-]
+  - `t3_s`, `t3_e`: compressor-exit total temperature at segment start/end [K]
   - `thrust_fraction_s`, `thrust_fraction_e`: normalized thrust proxy
   - `phase`: `"CLIMB"`, `"CRUISE"`, or `"DESCENT"`
   - `range`: cumulative range at segment end [m]
@@ -49,6 +55,9 @@ function analyze_mission(
     wind_file::Union{Nothing,String} = nothing,
     origin::NTuple{2,Float64},
     destination::NTuple{2,Float64},
+    start_non_lto_alt_m::Union{Nothing,Float64} = nothing,
+    end_descent_alt_m::Union{Nothing,Float64} = nothing,
+    WfLTO::Float64=0.0,
     itermax::Int = 35,
     initializes_engine::Bool = true,
 )
@@ -76,6 +85,9 @@ function analyze_mission(
         wind_file=wind_file,
         origin_lat=origin[1], origin_lon=origin[2],
         dest_lat=destination[1], dest_lon=destination[2],
+        start_non_lto_alt_m=start_non_lto_alt_m,
+        end_descent_alt_m=end_descent_alt_m,
+        WfLTO=WfLTO,
     )
     
     WMTO = ac.parg[igWMTO]
@@ -84,6 +96,14 @@ function analyze_mission(
         F_ref = maximum(ac.pare[ieFe, ipclimb1:ipdescentn, imission])
     end
     segments = NamedTuple[]
+
+    output_LTO_perf(ac)
+    LTO = [
+        ac.pared[ieIdle_T3,iptest]  ac.pared[ieIdle_P3,iptest]  ac.pared[ieIdle_FAR,iptest];
+        ac.pared[ieApp_T3,iptest]   ac.pared[ieApp_P3,iptest]   ac.pared[ieApp_FAR,iptest];
+        ac.pared[ieCO_T3,iptest]    ac.pared[ieCO_P3,iptest]    ac.pared[ieCO_FAR,iptest];
+        ac.pared[ieTO_T3,iptest]    ac.pared[ieTO_P3,iptest]    ac.pared[ieTO_FAR,iptest];
+    ]
 
     # Use mission-airborne points so segment distances are consistent
     # with TASOPT mission range accounting.
@@ -99,6 +119,19 @@ function analyze_mission(
         h_e = ac.para[iaalt, ip_next, imission]
         t_s = ac.para[iatime, ip, imission]
         t_e = ac.para[iatime, ip_next, imission]
+        tas_s = ac.pare[ieu0, ip, imission]
+        tas_e = ac.pare[ieu0, ip_next, imission]
+        tas_avg = 0.5 * (tas_s + tas_e)
+        p3_s = ac.pare[iept3, ip, imission]
+        p3_e = ac.pare[iept3, ip_next, imission]
+        t3_s = ac.pare[ieTt3, ip, imission]
+        t3_e = ac.pare[ieTt3, ip_next, imission]
+        mdot_fuel_s = ac.pare[iemfuel, ip, imission]
+        mdot_fuel_e = ac.pare[iemfuel, ip_next, imission]
+        mcore_total_s = ac.pare[iemcore, ip, imission] * ac.parg[igneng]
+        mcore_total_e = ac.pare[iemcore, ip_next, imission] * ac.parg[igneng]
+        FAR_s = mcore_total_s > 0.0 ? mdot_fuel_s / mcore_total_s : NaN
+        FAR_e = mcore_total_e > 0.0 ? mdot_fuel_e / mcore_total_e : NaN
         range_s = ac.para[iaRange, ip, imission]
         range_e = ac.para[iaRange, ip_next, imission]
         fracW_s = ac.para[iafracW, ip, imission]
@@ -108,6 +141,8 @@ function analyze_mission(
 
         segment_fuel_burn_kg = (fracW_s - fracW_e) * WMTO / gee
         segment_distance_m = range_e - range_s
+        dist_flown_s = range_s
+        dist_to_go_s = max(range_m - range_s, 0.0)
         thrust_fraction_s = F_ref > 0.0 ? Fe_s / F_ref : NaN
         thrust_fraction_e = F_ref > 0.0 ? Fe_e / F_ref : NaN
 
@@ -122,12 +157,21 @@ function analyze_mission(
                 h_e = h_e,
                 fuelburn = segment_fuel_burn_kg,
                 distance = segment_distance_m,
+                dist_flown_s = dist_flown_s,
+                dist_to_go_s = dist_to_go_s,
                 t_s = t_s,
                 t_e = t_e,
+                tas = tas_avg,
+                p3_s = p3_s,
+                p3_e = p3_e,
+                FAR_s = FAR_s,
+                FAR_e = FAR_e,
+                t3_s = t3_s,
+                t3_e = t3_e,
+                LTO = LTO,
                 thrust_fraction_s = thrust_fraction_s,
                 thrust_fraction_e = thrust_fraction_e,
                 phase = phase,
-                range = range_e,
             ),
         )
     end
@@ -156,4 +200,9 @@ function segment_phase(ip::Int)
     else
         return 4, "DESCENT"
     end
+end
+
+function load_aircraft(aircraft_file::String,)
+    ac = quickload_aircraft(aircraft_file)
+    return ac
 end

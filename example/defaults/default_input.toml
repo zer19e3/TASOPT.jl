@@ -118,7 +118,7 @@
     minimum_top-of-climb_gradient = 0.015
 
 [Mission.Cruise]
-    cruise_alt  = ["35000 ft", "38000 ft"] 
+    cruise_alt  = ["35000 ft", "37000 ft"] 
     cruise_mach = 0.80
     cruise_CL   = 0.57 #By default, this gets recalculated for off-design mission analysis
                        # (see `fly_mission!()` and `PayloadRange()` for details, or to recalculate altitude instead).
